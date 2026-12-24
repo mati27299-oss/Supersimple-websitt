@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<title>ፍቅሬ ኩን ስፓኛ የቢራ Stock</title>
+<meta name="claude:search" content="Beer warehouse stock tracker in Amharic and English, with crates, bottles, kegs and expiry dates. Add items, record stock in and stock out, see low-stock warnings and a movement history. Looks like a simple inventory management dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e4e2da;--ac:#1f6f4a;--acx:#fff;--red:#b42318;--redbg:#fde8e6;--amb:#9a6700;--ambbg:#fff4d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--card:#1f2226;--tx:#e8e9ea;--mut:#9aa0a6;--bd:#30343a;--ac:#4cc38a;--acx:#0b1f15;--red:#ff8a80;--redbg:#3a1f1d;--amb:#f0c24b;--ambbg:#3a3015;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15171a;--card:#1f2226;--tx:#e8e9ea;--mut:#9aa0a6;--bd:#30343a;--ac:#4cc38a;--acx:#0b1f15;--red:#ff8a80;--redbg:#3a1f1d;--amb:#f0c24b;--ambbg:#3a3015;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Noto Sans Ethiopic",Nyala,system-ui,sans-serif}
+.w{max-width:820px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.st b{display:block;font-size:22px}.st span{color:var(--mut);font-size:12px}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;width:100%}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--ac);color:var(--acx);cursor:pointer;white-space:nowrap}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.nm{font-weight:600}.sub{color:var(--mut);font-size:12.5px}
+.q{font-size:22px;font-weight:700;text-align:right;min-width:60px}
+.tag{display:inline-block;font-size:11.5px;border-radius:99px;padding:1px 8px;margin-left:6px}
+.low{background:var(--ambbg);color:var(--amb)}.out{background:var(--redbg);color:var(--red)}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.acts input{width:80px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.form .f{grid-column:1/-1}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+.hide{display:none}
+.log{font-size:13.5px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.in{color:var(--ac)}.ot{color:var(--red)}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}#lock .box{max-width:300px;width:100%;text-align:center}#lock input{text-align:center;font-size:24px;letter-spacing:8px;margin:12px 0}#lock button{width:100%}#msg{color:var(--red);min-height:22px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="lock"><div class="box"><div style="font-size:40px">🔐</div><h2 id="lt"></h2><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••"><div id="msg"></div><button id="go">ግባ</button><button class="g lgb" style="margin-top:10px">EN</button></div></div>
+<div class="w" id="app" style="display:none">
+<div class="row" style="flex-wrap:wrap"><h1>🍺 ፍቅሬ ኩን ስፓኛ የቢራ Stock</h1><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="g lgb">EN</button><button class="g" id="chg">PIN ቀይር</button><button class="g" id="lk">🔒 ቆልፍ</button></div></div>
+<div class="stats">
+<div class="st"><b id="s1">0</b><span>የቢራ ዓይነት</span></div>
+<div class="st"><b id="s2">0</b><span>ጠቅላላ ሳጥን</span></div>
+<div class="st"><b id="s3">0</b><span>ሊያልቅ የደረሰ</span></div>
+</div>
+<div class="tabs"><button id="t1">ዕቃዎች</button><button class="g" id="t2">እንቅስቃሴ ታሪክ</button></div>
+
+<div id="v1">
+<div class="bar"><input id="q" placeholder="ፈልግ (ስም፣ ኮድ፣ ቦታ)"><button id="addb">+ አዲስ</button></div>
+<div id="fm" class="card hide">
+<div class="form">
+<input class="f" id="n" placeholder="የቢራ ስም / መጠን (ለምሳሌ፦ ሃበሻ 33cl)">
+<input id="sk" placeholder="ኮድ (SKU)">
+<input id="lc" placeholder="መደርደሪያ / ቦታ">
+<input id="qt" type="number" min="0" placeholder="የመጀመሪያ ብዛት">
+<input id="mn" type="number" min="0" placeholder="ዝቅተኛ ደረጃ (ማስጠንቀቂያ)">
+<select id="un"><option value="ሳጥን">ሳጥን</option><option value="ጠርሙስ">ጠርሙስ</option><option value="ኬግ">ኬግ</option><option value="ጣሳ">ጣሳ</option><option value="ካርቶን">ካርቶን</option></select>
+<label class="sub f">የአገልግሎት ማብቂያ ቀን (አማራጭ)<input id="ex" type="date"></label>
+</div>
+<div class="row"><button id="sv">አስቀምጥ</button><button class="g" id="cn">ሰርዝ</button></div>
+</div>
+<div id="list"></div>
+</div>
+
+<div id="v2" class="hide"><div class="bar"><select id="fl"></select></div><div class="bar"><input id="dt" type="date"><button class="g" id="td">ዛሬ</button><button class="g" id="dc">ሁሉም ቀን</button></div><div id="sm" class="sub" style="margin-bottom:8px"></div><div class="bar"><button class="g" id="ca">የሚታየውን ታሪክ ሰርዝ</button></div><div class="bar"><button id="cp">📋 ታሪኩን ቅዳ (Excel ላይ ለጥፍ)</button></div><div id="log" class="card"></div></div>
+</div>
+
+<script>
+let items=[],log=[];
+try{items=JSON.parse(localStorage.getItem("stk_i")||"[]");log=JSON.parse(localStorage.getItem("stk_l")||"[]")}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function save(){try{localStorage.setItem("stk_i",JSON.stringify(items));localStorage.setItem("stk_l",JSON.stringify(log.slice(0,3000)))}catch(e){}}
+function render(){
+const f=$("q").value.toLowerCase();
+const list=items.filter(i=>(i.name+i.sku+i.loc).toLowerCase().includes(f));
+$("list").innerHTML=list.length?list.map(i=>{
+const dd=i.exp?Math.ceil((new Date(i.exp)-Date.now())/864e5):null;const et=dd===null?'':dd<0?'<span class="tag out">ያበቃል</span>':dd<=30?'<span class="tag low">ሊያበቃ ነው</span>':'';const t=i.qty<=0?'<span class="tag out">አልቋል</span>':i.qty<=i.min?'<span class="tag low">ሊያልቅ ነው</span>':'';
+return `<div class="card"><div class="row"><div><div class="nm">${esc(i.name)}${t}${et}</div><div class="sub">${esc(i.sku||"—")} · ${esc(i.loc||"—")} · ዝቅተኛ፦ ${i.min}${i.exp?' · ማብቂያ፦ '+esc(i.exp):''}</div></div><div class="q">${i.qty}<div class="sub">${esc(i.unit||"ሳጥን")}</div></div></div>
+<div class="acts"><input type="number" min="1" placeholder="ብዛት" id="a${i.id}"><button onclick="mv(${i.id},1)">+ ገባ</button><button class="g" onclick="mv(${i.id},-1)">− ወጣ</button><button class="g" onclick="hist(${i.id})">📜 ታሪክ</button><button class="g" onclick="del(${i.id})">🗑</button></div></div>`}).join(""):'<div class="empty">ምንም ዕቃ የለም። "+ አዲስ" ን ይጫኑ።</div>';
+$("s1").textContent=items.length;
+$("s2").textContent=items.filter(i=>(i.unit||"ሳጥን")==="ሳጥን").reduce((a,i)=>a+i.qty,0);
+$("s3").textContent=items.filter(i=>i.qty<=i.min).length;
+const fv=$("fl").value;const names=[...new Set(items.map(i=>i.name).concat(log.map(l=>l.name)))];$("fl").innerHTML='<option value="">ሁሉም ዕቃዎች</option>'+names.map(n=>`<option ${n===fv?"selected":""} value="${esc(n)}">${esc(n)}</option>`).join("");const dv=$("dt").value;const sl=log.filter(l=>(!fv||l.name===fv)&&(!dv||ld(l)===dv));const sm={};sl.forEach(l=>{const u=l.u||"ሳጥን";sm[u]=sm[u]||[0,0];sm[u][l.n>0?0:1]+=Math.abs(l.n)});$("sm").textContent=Object.keys(sm).map(u=>u+": +"+sm[u][0]+" / −"+sm[u][1]).join("  ·  ");$("log").innerHTML=sl.length?sl.map(l=>`<div class="log row"><div><b class="${l.n>0?'in':'ot'}">${l.n>0?'+':''}${l.n}</b> ${esc(l.u||"ሳጥን")} · ${esc(l.name)} <span class="sub">· ${esc(l.t)}</span></div><button class="g" onclick="dl(${log.indexOf(l)})">🗑</button></div>`).join(""):'<div class="empty">ገና እንቅስቃሴ የለም።</div>';
+}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+let pd=-1;function dl(i){if(pd===i){log.splice(i,1);pd=-1;save();render();return}pd=i;event.target.textContent="እርግጠኛ?";setTimeout(()=>{pd=-1;render()},2500)}
+function ld(l){if(l.d)return l.d;const x=new Date(l.t);return isNaN(x)?"":ymd(x)}
+function now(){const d=new Date();return d.toLocaleDateString()+" "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+function mv(id,s){
+const i=items.find(x=>x.id===id),n=parseInt($("a"+id).value)||0;if(n<1){$("a"+id).style.borderColor="var(--red)";$("a"+id).focus();return}
+if(s<0&&n>i.qty){alert&&0;$("a"+id).style.borderColor="var(--red)";return}
+i.qty+=s*n;log.unshift({name:i.name,n:s*n,u:i.unit||"ሳጥን",d:ymd(new Date()),t:now()});save();render()}
+function del(id){const i=items.find(x=>x.id===id);if(i.pendDel){items=items.filter(x=>x.id!==id);save();render();return}
+i.pendDel=1;event.target.textContent="እርግጠኛ?";setTimeout(()=>{delete i.pendDel;render()},2500)}
+$("addb").onclick=()=>$("fm").classList.toggle("hide");
+$("cn").onclick=()=>$("fm").classList.add("hide");
+$("sv").onclick=()=>{
+const name=$("n").value.trim();if(!name){$("n").style.borderColor="var(--red)";return}
+const qty=parseInt($("qt").value)||0;
+items.push({id:Date.now(),name,sku:$("sk").value.trim(),loc:$("lc").value.trim(),qty,min:parseInt($("mn").value)||0,unit:$("un").value,exp:$("ex").value});
+if(qty)log.unshift({name,n:qty,u:$("un").value,d:ymd(new Date()),t:now()});
+["n","sk","lc","qt","mn","ex"].forEach(k=>$(k).value="");$("n").style.borderColor="";
+$("fm").classList.add("hide");save();render()};
+$("q").oninput=render;
+function tab(a){$("v1").classList.toggle("hide",a!==1);$("v2").classList.toggle("hide",a!==2);$("t1").className=a===1?"":"g";$("t2").className=a===2?"":"g"}
+$("fl").onchange=render;$("dt").onchange=render;let cf=false;const CAL="የሚታየውን ታሪክ ሰርዝ";$("ca").onclick=()=>{const fv=$("fl").value,dv=$("dt").value,b=$("ca");if(cf){log=log.filter(l=>!((!fv||l.name===fv)&&(!dv||ld(l)===dv)));cf=false;save();b.textContent=CAL;render();return}cf=true;b.textContent="እርግጠኛ ነዎት? እንደገና ይጫኑ";setTimeout(()=>{cf=false;b.textContent=CAL},3000)};$("dc").onclick=()=>{$("dt").value="";render()};$("td").onclick=()=>{$("dt").value=ymd(new Date());render()};function hist(id){const i=items.find(x=>x.id===id);tab(2);$("fl").value=i.name;render()}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+$("cp").onclick=()=>{
+const txt="ቀን\tዕቃ\tብዛት\n"+log.filter(l=>(!$("fl").value||l.name===$("fl").value)&&(!$("dt").value||ld(l)===$("dt").value)).map(l=>[l.t,l.name,l.n].join("\t")).join("\n");
+const ok=()=>{$("cp").textContent="✓ ተቀድቷል";setTimeout(()=>$("cp").textContent="📋 ታሪኩን ቅዳ (Excel ላይ ለጥፍ)",2000)};
+const fb=()=>{const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){}a.remove()};
+try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}};
+const D={"ብዛት":"Qty","የሚታየውን ታሪክ ሰርዝ":"Delete shown history","እርግጠኛ ነዎት? እንደገና ይጫኑ":"Sure? Tap again to delete","ዛሬ":"Today","ሁሉም ቀን":"All dates","ፍቅሬ ኩን ስፓኛ የቢራ Stock":"Fikre Kun Spanya Beer Stock","የቢራ ዓይነት":"Beer types","ጠቅላላ ሳጥን":"Total crates","የቢራ ስም / መጠን (ለምሳሌ፦ ሃበሻ 33cl)":"Beer name / size (e.g. Habesha 33cl)","የአገልግሎት ማብቂያ ቀን (አማራጭ)":"Expiry date (optional)","ሳጥን":"Crate","ጠርሙስ":"Bottle","ኬግ":"Keg","ጣሳ":"Can","ካርቶን":"Carton","ያበቃል":"Expired","ሊያበቃ ነው":"Expiring soon","ማብቂያ፦":"Exp:","የመጋዘን ስቶክ":"Warehouse Stock","PIN ቀይር":"Change PIN","ቆልፍ":"Lock","የዕቃ ዓይነት":"Item types","ጠቅላላ ብዛት":"Total quantity","ሊያልቅ የደረሰ":"Running low","ዕቃዎች":"Items","እንቅስቃሴ ታሪክ":"Movement history","ፈልግ (ስም፣ ኮድ፣ ቦታ)":"Search (name, code, location)","አዲስ":"New","የዕቃ ስም":"Item name","ኮድ (SKU)":"Code (SKU)","መደርደሪያ / ቦታ":"Shelf / location","የመጀመሪያ ብዛት":"Initial quantity","ዝቅተኛ ደረጃ (ማስጠንቀቂያ)":"Minimum level (alert)","አስቀምጥ":"Save","ሰርዝ":"Cancel","አልቋል":"Out of stock","ሊያልቅ ነው":"Low stock","ዝቅተኛ፦":"Min:","ገባ":"In","ወጣ":"Out","ታሪክ":"History","ታሪኩን ቅዳ (Excel ላይ ለጥፍ)":"Copy history (paste into Excel)","ተቀድቷል":"Copied","እርግጠኛ?":"Sure?","ሁሉም ዕቃዎች":"All items","ምንም ዕቃ የለም። \"+ አዲስ\" ን ይጫኑ።":"No items yet. Tap \"+ New\".","ገና እንቅስቃሴ የለም።":"No movements yet.","ግባ":"Enter","አዲስ PIN ያዘጋጁ (4-8 ቁጥር)":"Set a new PIN (4-8 digits)","PIN ያስገቡ":"Enter PIN","4-8 ቁጥሮች ብቻ ያስገቡ":"Enter 4-8 digits only","PIN ትክክል አይደለም":"Incorrect PIN"};
+const K=Object.keys(D).sort((a,b)=>b.length-a.length);
+let lang="am";try{lang=localStorage.getItem("stk_lang")||"am"}catch(e){}
+const orig=new WeakMap();
+const T=s=>{for(const k of K)s=s.split(k).join(D[k]);return s};
+function applyLang(){
+const en=lang==="en";
+const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+while(n=w.nextNode()){if(n.parentNode.tagName==="SCRIPT")continue;if(!orig.has(n))orig.set(n,n.nodeValue);const v=en?T(orig.get(n)):orig.get(n);if(n.nodeValue!==v)n.nodeValue=v}
+document.querySelectorAll("[placeholder]").forEach(e=>{if(!e.dataset.ph)e.dataset.ph=e.placeholder;const v=en?T(e.dataset.ph):e.dataset.ph;if(e.placeholder!==v)e.placeholder=v});
+document.querySelectorAll(".lgb").forEach(b=>{const t=en?"አማ":"EN";if(b.textContent!==t)b.textContent=t});
+const tt=en?"Fikre Kun Spanya Beer Stock":"ፍቅሬ ኩን ስፓኛ የቢራ Stock";if(document.title!==tt)document.title=tt;
+document.documentElement.lang=en?"en":"am"}
+document.addEventListener("click",e=>{if(e.target.classList&&e.target.classList.contains("lgb")){lang=lang==="en"?"am":"en";try{localStorage.setItem("stk_lang",lang)}catch(x){}applyLang()}});
+new MutationObserver(()=>applyLang()).observe(document.body,{childList:true,subtree:true,characterData:true});
+render();
+applyLang();
+async function hs(p){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("stk"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of "stk"+p)h=(h*31+c.charCodeAt(0))|0;return "f"+h}}
+let pinH=null;try{pinH=localStorage.getItem("stk_p")}catch(e){}
+function showLock(m){$("app").style.display="none";$("lock").style.display="flex";$("pin").value="";$("msg").textContent="";$("lt").textContent=m==="set"?"አዲስ PIN ያዘጋጁ (4-8 ቁጥር)":"PIN ያስገቡ";$("lock").dataset.m=m;$("pin").focus()}
+function openApp(){$("lock").style.display="none";$("app").style.display="block"}
+$("go").onclick=async()=>{const p=$("pin").value,m=$("lock").dataset.m;if(!/^\d{4,8}$/.test(p)){$("msg").textContent="4-8 ቁጥሮች ብቻ ያስገቡ";return}const h=await hs(p);if(m==="set"){pinH=h;try{localStorage.setItem("stk_p",h)}catch(e){}openApp()}else if(h===pinH)openApp();else{$("msg").textContent="PIN ትክክል አይደለም";$("pin").value=""}};
+$("pin").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+$("lk").onclick=()=>showLock("enter");$("chg").onclick=()=>showLock("set");
+showLock(pinH?"enter":"set");
+</script>
+</body>
+</html>
